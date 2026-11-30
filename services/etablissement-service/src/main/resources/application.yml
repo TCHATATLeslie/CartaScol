@@ -1,0 +1,10 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: etablissement-service
+  config:
+    # La configuration par environnement (base, Kafka, Keycloak...) vient du Config Server :
+    # config-repo/etablissement-service.yml et config-repo/etablissement-service-<profil>.yml
+    import: "optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}"

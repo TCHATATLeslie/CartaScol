@@ -1,0 +1,10 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: generation-service
+  config:
+    # La configuration par environnement (base, Kafka, Keycloak...) vient du Config Server :
+    # config-repo/generation-service.yml et config-repo/generation-service-<profil>.yml
+    import: "optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}"

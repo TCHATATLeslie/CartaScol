@@ -1,0 +1,4 @@
+/**
+ * Ports sortants : interfaces de ce dont le métier a besoin (persistance, messages, fichiers).
+ */
+package com.cartascol.template.application.port.out;
