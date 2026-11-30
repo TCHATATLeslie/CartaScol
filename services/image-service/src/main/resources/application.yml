@@ -1,0 +1,10 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: image-service
+  config:
+    # La configuration par environnement (base, Kafka, Keycloak...) vient du Config Server :
+    # config-repo/image-service.yml et config-repo/image-service-<profil>.yml
+    import: "optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}"

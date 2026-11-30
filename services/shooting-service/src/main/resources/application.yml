@@ -1,0 +1,10 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: shooting-service
+  config:
+    # La configuration par environnement (base, Kafka, Keycloak...) vient du Config Server :
+    # config-repo/shooting-service.yml et config-repo/shooting-service-<profil>.yml
+    import: "optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}"

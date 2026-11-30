@@ -1,0 +1,39 @@
+spring:
+  cloud:
+    gateway:
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins:
+              - http://localhost:5173
+            allowedMethods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
+            allowedHeaders: ["*"]
+      routes:
+        - id: etablissement-service
+          uri: lb://etablissement-service
+          predicates:
+            - Path=/api/etablissement/**
+        - id: shooting-service
+          uri: lb://shooting-service
+          predicates:
+            - Path=/api/shooting/**
+        - id: image-service
+          uri: lb://image-service
+          predicates:
+            - Path=/api/image/**
+        - id: template-service
+          uri: lb://template-service
+          predicates:
+            - Path=/api/template/**
+        - id: generation-service
+          uri: lb://generation-service
+          predicates:
+            - Path=/api/generation/**
+        - id: impression-service
+          uri: lb://impression-service
+          predicates:
+            - Path=/api/impression/**
+        - id: notification-service
+          uri: lb://notification-service
+          predicates:
+            - Path=/api/notification/**
