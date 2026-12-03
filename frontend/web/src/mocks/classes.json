@@ -1,0 +1,37 @@
+[
+  {
+    "id": "cls-1",
+    "etablissementId": "etab-1",
+    "libelle": "Seconde A",
+    "niveau": "Seconde",
+    "anneeScolaire": "2026-2027"
+  },
+  {
+    "id": "cls-2",
+    "etablissementId": "etab-1",
+    "libelle": "Première B",
+    "niveau": "Première",
+    "anneeScolaire": "2026-2027"
+  },
+  {
+    "id": "cls-3",
+    "etablissementId": "etab-2",
+    "libelle": "6ème 1",
+    "niveau": "Sixième",
+    "anneeScolaire": "2026-2027"
+  },
+  {
+    "id": "cls-4",
+    "etablissementId": "etab-2",
+    "libelle": "3ème 2",
+    "niveau": "Troisième",
+    "anneeScolaire": "2026-2027"
+  },
+  {
+    "id": "cls-5",
+    "etablissementId": "etab-3",
+    "libelle": "Terminale S1",
+    "niveau": "Terminale",
+    "anneeScolaire": "2026-2027"
+  }
+]
