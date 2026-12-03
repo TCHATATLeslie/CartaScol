@@ -57,4 +57,4 @@ Services d'infrastructure : api-gateway, discovery-service, config-server. Un te
 - Le stockage objet est supposé compatible S3 (par exemple MinIO). Le produit exact est à choisir.
 - Le service tiers de retouche d'image est à préciser : service externe ou bibliothèque embarquée.
 - Le rôle exact de chaque broker est une proposition : Kafka pour les événements métier, RabbitMQ pour les files de tâches.
-- La base de données de chaque service est supposée relationnelle (PostgreSQL). À confirmer.
+- La base de données de chaque service est supposée relationnelle (PostgreSQL).
