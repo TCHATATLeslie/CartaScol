@@ -1,6 +1,6 @@
 # CartaScol – application mobile (Flutter)
 
-Périmètre actuel : rôle **photographe** (séances, liste d'élèves, prise de photo, envoi).
+Écrans selon le rôle Keycloak du jeton : **PHOTOGRAPHE** (séances, viseur guidé, file d'envoi hors-ligne), **OPERATEUR** (validation/rejet des photos), **GESTIONNAIRE** (import CSV/Excel, suivi des lots de cartes), **ADMIN** (tout).
 Par défaut l'app tourne en **mode simulé** (`USE_MOCK=true`) : aucun backend nécessaire.
 
 ## Démarrage
@@ -23,25 +23,27 @@ flutter run --dart-define=USE_MOCK=false   # contre la gateway + Keycloak
 - Sur téléphone branché en dev : `adb reverse tcp:8080 tcp:8080 && adb reverse tcp:8180 tcp:8180`
   (garde `localhost` valide, donc l'issuer du jeton reste celui attendu par le backend).
 
-## Client Keycloak à créer (realm `cartascol`)
-Le realm fourni n'a que `cartascol-web`. Ajouter un client public pour le mobile :
-```json
-{ "clientId": "cartascol-mobile", "publicClient": true,
-  "standardFlowEnabled": true, "directAccessGrantsEnabled": false,
-  "redirectUris": ["com.cartascol.mobile:/oauthredirect"],
-  "attributes": { "pkce.code.challenge.method": "S256" } }
-```
-Utilisateur de test : `photographe1` / `test`.
+## Keycloak
+Le client public `cartascol-mobile` (PKCE, redirection `com.cartascol.mobile:/oauthredirect`) existe déjà dans `deploy/keycloak/realm-cartascol.json` : rien à créer. Comptes de test (mot de passe `test`) : `photographe1`, `operateur1`, `gestionnaire1`, `admin1`.
+
+## Photos : ce qui est fait sur le téléphone
+- Viseur avec gabarit ovale, puis **contrôle qualité local** (résolution ≥ 600 px, netteté, luminosité) : `lib/quality.dart`. Seuils heuristiques à calibrer.
+- **File d'envoi persistante** (`lib/upload_queue.dart`) : la photo est copiée dans le stockage de l'app, envoyée en arrière-plan, relancée avec délai croissant et au retour du réseau. Chaque envoi porte un en-tête `Idempotency-Key` pour éviter les doublons.
+- Le recadrage/normalisation reste **côté serveur** (image-service).
 
 ## Contrat d'API supposé (à valider avec le backend)
 | Usage | Appel |
 | --- | --- |
 | Mes séances | `GET /api/shooting/v1/seances/mes` → liste de `{id, etablissementId, classeId, classeLibelle?, datePrevue, statut}` |
 | Élèves d'une séance | `GET /api/shooting/v1/seances/{id}/prises` → liste de `{id, seanceId, eleveId, classeId, nomEleve, imageId?, statut, motifRejet?}` |
-| Envoi photo | `POST /api/image/v1/images` (multipart : `eleveId`, `seanceId`, `fichier`) |
+| Envoi photo | `POST /api/image/v1/images` (multipart : `eleveId`, `seanceId?`, `fichier`) + en-tête `Idempotency-Key` |
+| Photos à valider | `GET /api/shooting/v1/prises?statut=A_VALIDER` (avec `urlTraitee`, `scoreQualite`) |
+| Valider / rejeter | `POST /api/shooting/v1/prises/{id}/validation` ; `POST .../rejet` `{motif}` |
+| Import élèves | `POST /api/etablissement/v1/imports` (multipart `fichier`, établissement déduit du jeton) ; `GET .../imports/{id}` → `{id, fichier, nbLignes, nbErreurs, statut, erreurs[]}` |
+| Suivi des lots | `GET /api/generation/v1/lots` → liste de `{id, format, nbCartes, nbTachesTotal, nbTachesFinies, statut, creeLe}` |
 
 Les statuts reprennent les CHECK SQL de `shooting-service` (`PLANIFIEE`, `EN_COURS`…, `EN_ATTENTE`, `CHARGEE`, `A_VALIDER`, `VALIDEE`, `REJETEE`).
-Les routes sont des hypothèses : seule la route `/api/shooting/**` et `/api/image/**` existe côté gateway.
+Ces routes sont des hypothèses : la gateway ne route que les préfixes `/api/<service>/**`.
 
 ## Structure
 ```
@@ -54,8 +56,8 @@ lib/
 ```
 Passer du mock au réel = changer `USE_MOCK` ; l'UI ne change pas.
 
-## Suite logique
-1. File d'envoi hors-ligne (zone à réseau faible) avec relance automatique.
-2. Écran opérateur (validation/rejet des photos) si c'est aussi votre périmètre.
-3. Scan du QR / matricule pour retrouver un élève rapidement.
-4. Intégration CI (`flutter analyze`, `flutter test`).
+## Pas encore fait
+- Écran imprimeur (ordres d'impression et leurs statuts) et création de lot depuis le mobile.
+- Scan QR / matricule, détection de visage sur l'appareil.
+- Notifications push (fin de lot, photo rejetée).
+- Android : `camera` demande minSdk 21 ; iOS : `NSCameraUsageDescription` obligatoire.

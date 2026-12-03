@@ -60,7 +60,8 @@ class Seance {
 
 class PrisePhoto {
   final String id, eleveId, classeId, nomEleve;
-  final String? seanceId, imageId, motifRejet;
+  final String? seanceId, imageId, motifRejet, urlTraitee;
+  final double? scoreQualite; // fourni par image-service après recadrage (hypothèse)
   final StatutPrise statut;
 
   const PrisePhoto({
@@ -71,17 +72,21 @@ class PrisePhoto {
     this.seanceId,
     this.imageId,
     this.motifRejet,
+    this.urlTraitee,
+    this.scoreQualite,
     required this.statut,
   });
 
-  PrisePhoto copyWith({StatutPrise? statut}) => PrisePhoto(
+  PrisePhoto copyWith({StatutPrise? statut, String? motifRejet}) => PrisePhoto(
         id: id,
         eleveId: eleveId,
         classeId: classeId,
         nomEleve: nomEleve,
         seanceId: seanceId,
         imageId: imageId,
-        motifRejet: motifRejet,
+        motifRejet: motifRejet ?? this.motifRejet,
+        urlTraitee: urlTraitee,
+        scoreQualite: scoreQualite,
         statut: statut ?? this.statut,
       );
 
@@ -93,6 +98,98 @@ class PrisePhoto {
         seanceId: j['seanceId'] as String?,
         imageId: j['imageId'] as String?,
         motifRejet: j['motifRejet'] as String?,
+        urlTraitee: j['urlTraitee'] as String?,
+        scoreQualite: (j['scoreQualite'] as num?)?.toDouble(),
         statut: parseEnum(StatutPrise.values, j['statut'] as String),
+      );
+}
+
+// --- generation-service : lots de cartes (table lot) ---
+enum StatutLot { enAttente, enCours, genere, echec }
+
+extension StatutLotLabel on StatutLot {
+  String get label => switch (this) {
+        StatutLot.enAttente => 'En attente',
+        StatutLot.enCours => 'En cours',
+        StatutLot.genere => 'Généré',
+        StatutLot.echec => 'Échec',
+      };
+}
+
+class Lot {
+  final String id, format; // PDF | PNG
+  final int nbCartes, nbTachesTotal, nbTachesFinies;
+  final StatutLot statut;
+  final DateTime creeLe;
+
+  const Lot({
+    required this.id,
+    required this.format,
+    required this.nbCartes,
+    required this.nbTachesTotal,
+    required this.nbTachesFinies,
+    required this.statut,
+    required this.creeLe,
+  });
+
+  double get progression => nbTachesTotal == 0 ? 0 : nbTachesFinies / nbTachesTotal;
+
+  factory Lot.fromJson(Map<String, dynamic> j) => Lot(
+        id: j['id'] as String,
+        format: j['format'] as String,
+        nbCartes: j['nbCartes'] as int,
+        nbTachesTotal: j['nbTachesTotal'] as int,
+        nbTachesFinies: j['nbTachesFinies'] as int,
+        statut: parseEnum(StatutLot.values, j['statut'] as String),
+        creeLe: DateTime.parse(j['creeLe'] as String),
+      );
+}
+
+// --- etablissement-service : import CSV/Excel (tables import_eleves, import_erreur) ---
+enum StatutImport { enCours, termine, termineAvecErreurs, echec }
+
+extension StatutImportLabel on StatutImport {
+  String get label => switch (this) {
+        StatutImport.enCours => 'Import en cours…',
+        StatutImport.termine => 'Terminé',
+        StatutImport.termineAvecErreurs => 'Terminé avec erreurs',
+        StatutImport.echec => 'Échec',
+      };
+}
+
+class ImportErreur {
+  final int numLigne;
+  final String? champ;
+  final String message;
+  const ImportErreur(this.numLigne, this.champ, this.message);
+  factory ImportErreur.fromJson(Map<String, dynamic> j) =>
+      ImportErreur(j['numLigne'] as int, j['champ'] as String?, j['message'] as String);
+}
+
+class ImportEleves {
+  final String id, fichier;
+  final int nbLignes, nbErreurs;
+  final StatutImport statut;
+  final List<ImportErreur> erreurs;
+
+  const ImportEleves({
+    required this.id,
+    required this.fichier,
+    required this.nbLignes,
+    required this.nbErreurs,
+    required this.statut,
+    this.erreurs = const [],
+  });
+
+  factory ImportEleves.fromJson(Map<String, dynamic> j) => ImportEleves(
+        id: j['id'] as String,
+        fichier: j['fichier'] as String,
+        nbLignes: j['nbLignes'] as int,
+        nbErreurs: j['nbErreurs'] as int,
+        statut: parseEnum(StatutImport.values, j['statut'] as String),
+        erreurs: [
+          for (final e in (j['erreurs'] as List? ?? []))
+            ImportErreur.fromJson(e as Map<String, dynamic>)
+        ],
       );
 }

@@ -5,8 +5,11 @@ import '../models.dart';
 abstract class ShootingRepository {
   Future<List<Seance>> mesSeances();
   Future<List<PrisePhoto>> prises(String seanceId);
+  Future<List<PrisePhoto>> aValider();
   Future<void> envoyerPhoto(
-      {required PrisePhoto prise, required String cheminFichier});
+      {required String eleveId, String? seanceId, required String chemin, required String cle});
+  Future<void> valider(String priseId);
+  Future<void> rejeter(String priseId, String motif);
 }
 
 /// Appels réels via la gateway. ROUTES HYPOTHÉTIQUES : à confirmer avec le backend.
@@ -14,31 +17,41 @@ class HttpShootingRepository implements ShootingRepository {
   HttpShootingRepository(this._dio);
   final Dio _dio;
 
-  @override
-  Future<List<Seance>> mesSeances() async {
-    final r = await _dio.get<List<dynamic>>('/api/shooting/v1/seances/mes');
-    return r.data!.map((e) => Seance.fromJson(e as Map<String, dynamic>)).toList();
+  Future<List<T>> _liste<T>(String url, T Function(Map<String, dynamic>) f) async {
+    final r = await _dio.get<List<dynamic>>(url);
+    return r.data!.map((e) => f(e as Map<String, dynamic>)).toList();
   }
 
   @override
-  Future<List<PrisePhoto>> prises(String seanceId) async {
-    final r =
-        await _dio.get<List<dynamic>>('/api/shooting/v1/seances/$seanceId/prises');
-    return r.data!
-        .map((e) => PrisePhoto.fromJson(e as Map<String, dynamic>))
-        .toList();
-  }
+  Future<List<Seance>> mesSeances() => _liste('/api/shooting/v1/seances/mes', Seance.fromJson);
+
+  @override
+  Future<List<PrisePhoto>> prises(String seanceId) =>
+      _liste('/api/shooting/v1/seances/$seanceId/prises', PrisePhoto.fromJson);
+
+  @override
+  Future<List<PrisePhoto>> aValider() =>
+      _liste('/api/shooting/v1/prises?statut=A_VALIDER', PrisePhoto.fromJson);
 
   @override
   Future<void> envoyerPhoto(
-      {required PrisePhoto prise, required String cheminFichier}) async {
+      {required String eleveId, String? seanceId, required String chemin, required String cle}) async {
     final form = FormData.fromMap({
-      'eleveId': prise.eleveId,
-      'seanceId': prise.seanceId,
-      'fichier': await MultipartFile.fromFile(cheminFichier, filename: 'photo.jpg'),
+      'eleveId': eleveId,
+      if (seanceId != null) 'seanceId': seanceId,
+      'fichier': await MultipartFile.fromFile(chemin, filename: 'photo.jpg'),
     });
-    await _dio.post('/api/image/v1/images', data: form);
+    await _dio.post('/api/image/v1/images',
+        data: form, options: Options(headers: {'Idempotency-Key': cle}));
   }
+
+  @override
+  Future<void> valider(String priseId) =>
+      _dio.post('/api/shooting/v1/prises/$priseId/validation');
+
+  @override
+  Future<void> rejeter(String priseId, String motif) =>
+      _dio.post('/api/shooting/v1/prises/$priseId/rejet', data: {'motif': motif});
 }
 
 /// Données en mémoire pour développer sans backend.
@@ -79,13 +92,26 @@ class MockShootingRepository implements ShootingRepository {
             eleveId: '${s.id}-el$i',
             classeId: s.classeId,
             nomEleve: _noms[i],
-            statut: i == 2 ? StatutPrise.rejetee : StatutPrise.enAttente,
+            statut: i == 2
+                ? StatutPrise.rejetee
+                : i == 3
+                    ? StatutPrise.aValider
+                    : StatutPrise.enAttente,
             motifRejet: i == 2 ? 'Photo floue' : null,
+            scoreQualite: i == 3 ? 0.87 : null,
           ),
       ],
   };
 
   Future<void> _latence() => Future<void>.delayed(const Duration(milliseconds: 500));
+
+  void _maj(bool Function(PrisePhoto) cible, PrisePhoto Function(PrisePhoto) f) {
+    for (final l in _prises.values) {
+      for (var i = 0; i < l.length; i++) {
+        if (cible(l[i])) l[i] = f(l[i]);
+      }
+    }
+  }
 
   @override
   Future<List<Seance>> mesSeances() async {
@@ -100,11 +126,30 @@ class MockShootingRepository implements ShootingRepository {
   }
 
   @override
-  Future<void> envoyerPhoto(
-      {required PrisePhoto prise, required String cheminFichier}) async {
+  Future<List<PrisePhoto>> aValider() async {
     await _latence();
-    final liste = _prises[prise.seanceId]!;
-    final i = liste.indexWhere((p) => p.id == prise.id);
-    liste[i] = prise.copyWith(statut: StatutPrise.chargee);
+    return [
+      for (final l in _prises.values) ...l.where((p) => p.statut == StatutPrise.aValider)
+    ];
+  }
+
+  @override
+  Future<void> envoyerPhoto(
+      {required String eleveId, String? seanceId, required String chemin, required String cle}) async {
+    await _latence();
+    _maj((p) => p.eleveId == eleveId, (p) => p.copyWith(statut: StatutPrise.aValider));
+  }
+
+  @override
+  Future<void> valider(String priseId) async {
+    await _latence();
+    _maj((p) => p.id == priseId, (p) => p.copyWith(statut: StatutPrise.validee));
+  }
+
+  @override
+  Future<void> rejeter(String priseId, String motif) async {
+    await _latence();
+    _maj((p) => p.id == priseId,
+        (p) => p.copyWith(statut: StatutPrise.rejetee, motifRejet: motif));
   }
 }

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_appauth/flutter_appauth.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -8,6 +10,7 @@ abstract class AuthRepository {
   Future<void> login();
   Future<void> logout();
   Future<String?> accessToken();
+  Set<String> get roles;
 }
 
 /// Sans Keycloak : accepte tout.
@@ -21,6 +24,8 @@ class MockAuthRepository implements AuthRepository {
   Future<void> logout() async {}
   @override
   Future<String?> accessToken() async => 'mock-token';
+  @override
+  Set<String> get roles => {Roles.photographe, Roles.operateur, Roles.gestionnaire};
 }
 
 /// Keycloak (realm cartascol) via OIDC + PKCE. Voir README pour le client `cartascol-mobile`.
@@ -90,5 +95,18 @@ class KeycloakAuthRepository implements AuthRepository {
       await _refreshTokens();
     }
     return _access;
+  }
+
+  @override
+  Set<String> get roles {
+    final t = _access;
+    if (t == null) return {};
+    try {
+      final p = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(t.split('.')[1]))))
+          as Map<String, dynamic>;
+      return ((p['realm_access']?['roles'] ?? []) as List).cast<String>().toSet();
+    } catch (_) {
+      return {};
+    }
   }
 }

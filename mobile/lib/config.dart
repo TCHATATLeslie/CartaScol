@@ -12,3 +12,12 @@ class Config {
   static const clientId = 'cartascol-mobile';
   static const redirectUri = 'com.cartascol.mobile:/oauthredirect';
 }
+
+/// Rôles du realm cartascol (realm_access.roles).
+class Roles {
+  static const admin = 'ADMIN';
+  static const gestionnaire = 'GESTIONNAIRE';
+  static const photographe = 'PHOTOGRAPHE';
+  static const operateur = 'OPERATEUR';
+  static const imprimeur = 'IMPRIMEUR';
+}

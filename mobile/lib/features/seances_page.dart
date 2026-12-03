@@ -9,20 +9,7 @@ class SeancesPage extends ConsumerWidget {
   const SeancesPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final seances = ref.watch(seancesProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Mes séances'), actions: [
-        IconButton(
-          icon: const Icon(Icons.logout),
-          tooltip: 'Déconnexion',
-          onPressed: () async {
-            await ref.read(authRepoProvider).logout();
-            ref.read(connecteProvider.notifier).state = false;
-          },
-        ),
-      ]),
-      body: seances.when(
+  Widget build(BuildContext context, WidgetRef ref) => ref.watch(seancesProvider).when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Erreur : $e')),
         data: (liste) => RefreshIndicator(
@@ -49,7 +36,5 @@ class SeancesPage extends ConsumerWidget {
                   },
                 ),
         ),
-      ),
-    );
-  }
+      );
 }
