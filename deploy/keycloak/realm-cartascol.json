@@ -1,0 +1,169 @@
+{
+  "realm": "cartascol",
+  "enabled": true,
+  "displayName": "CartaScol",
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "accessTokenLifespan": 1800,
+  "roles": {
+    "realm": [
+      {
+        "name": "ADMIN",
+        "description": "Administrateur de la plateforme"
+      },
+      {
+        "name": "GESTIONNAIRE",
+        "description": "Gestionnaire d'établissement"
+      },
+      {
+        "name": "PHOTOGRAPHE",
+        "description": "Photographe (appli mobile)"
+      },
+      {
+        "name": "OPERATEUR",
+        "description": "Opérateur contrôle qualité"
+      },
+      {
+        "name": "IMPRIMEUR",
+        "description": "Imprimeur"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "cartascol-web",
+      "name": "Back-office Vue.js",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": [
+        "http://localhost:5173/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5173"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5173/*"
+      }
+    },
+    {
+      "clientId": "cartascol-mobile",
+      "name": "Appli Flutter",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "com.cartascol.mobile:/oauthredirect"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    },
+    {
+      "clientId": "cartascol-services",
+      "name": "Appels service à service",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "changer-moi-en-prod",
+      "standardFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "directAccessGrantsEnabled": false
+    }
+  ],
+  "users": [
+    {
+      "username": "admin1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Admin",
+      "lastName": "Test",
+      "email": "admin1@cartascol.local",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "test",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ADMIN"
+      ]
+    },
+    {
+      "username": "gestionnaire1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Gestionnaire",
+      "lastName": "Test",
+      "email": "gestionnaire1@cartascol.local",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "test",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "GESTIONNAIRE"
+      ]
+    },
+    {
+      "username": "photographe1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Photographe",
+      "lastName": "Test",
+      "email": "photographe1@cartascol.local",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "test",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "PHOTOGRAPHE"
+      ]
+    },
+    {
+      "username": "operateur1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Operateur",
+      "lastName": "Test",
+      "email": "operateur1@cartascol.local",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "test",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "OPERATEUR"
+      ]
+    },
+    {
+      "username": "imprimeur1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Imprimeur",
+      "lastName": "Test",
+      "email": "imprimeur1@cartascol.local",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "test",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "IMPRIMEUR"
+      ]
+    }
+  ]
+}

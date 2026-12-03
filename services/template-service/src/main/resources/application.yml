@@ -1,0 +1,10 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: template-service
+  config:
+    # La configuration par environnement (base, Kafka, Keycloak...) vient du Config Server :
+    # config-repo/template-service.yml et config-repo/template-service-<profil>.yml
+    import: "optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}"

@@ -1,0 +1,15 @@
+server:
+  port: 8888
+
+spring:
+  application:
+    name: config-server
+  profiles:
+    active: native
+  cloud:
+    config:
+      server:
+        native:
+          # Dossier config-repo/ à la racine du dépôt.
+          # Lancer depuis la racine, ou surcharger avec CONFIG_REPO=/chemin/absolu
+          search-locations: ${CONFIG_REPO:file:./config-repo}
