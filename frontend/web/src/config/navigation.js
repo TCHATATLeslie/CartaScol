@@ -15,6 +15,11 @@ export const MENU_ITEMS = [
     roles: ['ADMIN', 'GESTIONNAIRE']
   },
   {
+    label: 'Classes et élèves',
+    to: '/eleves',
+    roles: ['ADMIN', 'GESTIONNAIRE']
+  },
+  {
     label: 'Séances photo',
     roles: ['ADMIN', 'GESTIONNAIRE', 'OPERATEUR']
   },
