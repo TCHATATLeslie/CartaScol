@@ -1,4 +1,4 @@
-package com.cartascol.etablissement.adapter.in.web;
+package com.cartascol.etablissement.adapter.in;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;

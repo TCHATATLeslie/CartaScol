@@ -1,7 +1,4 @@
--- =========================================================
--- etablissement-service : schéma initial (PostgreSQL)
--- Emplacement : src/main/resources/db/migration/V1__init.sql
--- =========================================================
+
 
 CREATE TABLE etablissement (
     id          UUID         PRIMARY KEY,
