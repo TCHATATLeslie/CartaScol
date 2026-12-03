@@ -9,3 +9,7 @@ spring:
     open-in-view: false
   flyway:
     enabled: true
+  kafka:
+    consumer:
+      # Les messages reçus sont lus comme du texte puis convertis par EcouteurLotGenere
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
