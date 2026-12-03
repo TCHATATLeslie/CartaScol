@@ -1,0 +1,24 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/image_db
+    username: ${DB_USER:cartascol}
+    password: ${DB_PASSWORD:cartascol}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+
+  rabbitmq:
+    host: ${RABBIT_HOST:localhost}
+    port: 5672
+    username: ${RABBIT_USER:cartascol}
+    password: ${RABBIT_PASSWORD:cartascol}
+
+minio:
+  url: ${MINIO_URL:http://localhost:9000}
+  access-key: ${MINIO_USER:cartascol}
+  secret-key: ${MINIO_PASSWORD:cartascol123}
+  bucket-brutes: photos-brutes
+  bucket-traitees: photos-traitees

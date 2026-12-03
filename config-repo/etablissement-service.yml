@@ -1,0 +1,21 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/etablissement_db
+    username: ${DB_USER:cartascol}
+    password: ${DB_PASSWORD:cartascol}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+  kafka:
+    producer:
+      # Les événements (Evenement<ElevesImportes>) partent en JSON, sans en-tête de type Java
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
