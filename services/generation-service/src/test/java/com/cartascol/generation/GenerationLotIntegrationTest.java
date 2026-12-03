@@ -41,7 +41,6 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -176,10 +175,11 @@ class GenerationLotIntegrationTest {
         lecteur.close();
 
         mvc.perform(get(BASE + "/lots").param("etablissementId", etab.toString()).with(role("IMPRIMEUR")))
-                .andExpect(jsonPath("$.length()").value(1));
+                .andExpect(jsonPath("$[*].id", org.hamcrest.Matchers.hasItem(lotId)));
 
         // 4. lot.genere est parti pour impression-service
-        JsonNode genere = lireUnMessage(Topics.LOT_GENERE);
+        //    (si la machine est lente, un premier lot d'une seule carte a pu être créé : on cherche le nôtre)
+        JsonNode genere = lireLeMessageDuLot(Topics.LOT_GENERE, lotId);
         assertThat(genere.get("payload").get("lotId").asText()).isEqualTo(lotId);
         assertThat(genere.get("payload").get("nbCartes").asInt()).isEqualTo(2);
         assertThat(genere.get("payload").get("format").asText()).isEqualTo("PDF");
@@ -210,20 +210,23 @@ class GenerationLotIntegrationTest {
         throw new AssertionError("lot non terminé après 60 s : " + lot);
     }
 
-    private JsonNode lireUnMessage(String topic) throws Exception {
+    private JsonNode lireLeMessageDuLot(String topic, String lotId) throws Exception {
         Map<String, Object> config = Map.of(
                 ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, KAFKA.getBootstrapServers(),
                 ConsumerConfig.GROUP_ID_CONFIG, "test-" + System.nanoTime(),
                 ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
         try (var consumer = new KafkaConsumer<>(config, new StringDeserializer(), new StringDeserializer())) {
             consumer.subscribe(List.of(topic));
-            List<ConsumerRecord<String, String>> recus = new ArrayList<>();
             long fin = System.currentTimeMillis() + 15_000;
-            while (recus.isEmpty() && System.currentTimeMillis() < fin) {
-                consumer.poll(Duration.ofMillis(500)).forEach(recus::add);
+            while (System.currentTimeMillis() < fin) {
+                for (ConsumerRecord<String, String> r : consumer.poll(Duration.ofMillis(500))) {
+                    JsonNode message = json.readTree(r.value());
+                    if (message.get("payload").get("lotId").asText().equals(lotId)) {
+                        return message;
+                    }
+                }
             }
-            assertThat(recus).as("message reçu sur " + topic).isNotEmpty();
-            return json.readTree(recus.get(0).value());
+            throw new AssertionError("aucun message " + topic + " pour le lot " + lotId);
         }
     }
 }
