@@ -6,7 +6,8 @@ export const MENU_ITEMS = [
   },
   {
     label: 'Établissements',
-    roles: ['ADMIN', 'GESTIONNAIRE']
+    to: '/etablissements',
+    roles: ['ADMIN']
   },
   {
     label: 'Séances photo',

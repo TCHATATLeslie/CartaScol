@@ -20,6 +20,15 @@ const router = createRouter({
             requiresAuth: true,
             roles: WEB_ROLES
           }
+        },
+        {
+          path: 'etablissements',
+          name: 'etablissements',
+          component: () => import('@/views/EtablissementsView.vue'),
+          meta: {
+            requiresAuth: true,
+            roles: ['ADMIN']
+          }
         }
       ]
     },
