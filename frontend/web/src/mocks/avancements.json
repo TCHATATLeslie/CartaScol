@@ -1,0 +1,62 @@
+[
+  {
+    "classeId": "cls-1",
+    "parStatut": {
+      "EN_ATTENTE": 1,
+      "CHARGEE": 1,
+      "A_VALIDER": 1,
+      "VALIDEE": 2,
+      "REJETEE": 1
+    },
+    "total": 6,
+    "pourcentageValide": 33
+  },
+  {
+    "classeId": "cls-2",
+    "parStatut": {
+      "EN_ATTENTE": 1,
+      "CHARGEE": 1,
+      "A_VALIDER": 2,
+      "VALIDEE": 2,
+      "REJETEE": 0
+    },
+    "total": 6,
+    "pourcentageValide": 33
+  },
+  {
+    "classeId": "cls-3",
+    "parStatut": {
+      "EN_ATTENTE": 2,
+      "CHARGEE": 1,
+      "A_VALIDER": 0,
+      "VALIDEE": 2,
+      "REJETEE": 1
+    },
+    "total": 6,
+    "pourcentageValide": 33
+  },
+  {
+    "classeId": "cls-4",
+    "parStatut": {
+      "EN_ATTENTE": 1,
+      "CHARGEE": 1,
+      "A_VALIDER": 1,
+      "VALIDEE": 2,
+      "REJETEE": 1
+    },
+    "total": 6,
+    "pourcentageValide": 33
+  },
+  {
+    "classeId": "cls-5",
+    "parStatut": {
+      "EN_ATTENTE": 1,
+      "CHARGEE": 1,
+      "A_VALIDER": 1,
+      "VALIDEE": 3,
+      "REJETEE": 0
+    },
+    "total": 6,
+    "pourcentageValide": 50
+  }
+]

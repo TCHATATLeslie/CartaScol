@@ -20,8 +20,14 @@ export const MENU_ITEMS = [
     roles: ['ADMIN', 'GESTIONNAIRE']
   },
   {
-    label: 'Séances photo',
-    roles: ['ADMIN', 'GESTIONNAIRE', 'OPERATEUR']
+    label: 'Planifier une séance',
+    to: '/seances/planifier',
+    roles: ['ADMIN', 'GESTIONNAIRE']
+  },
+  {
+    label: 'Avancement',
+    to: '/avancement',
+    roles: ['ADMIN', 'GESTIONNAIRE']
   },
   {
     label: 'Contrôle qualité',

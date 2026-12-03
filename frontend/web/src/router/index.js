@@ -47,6 +47,24 @@ const router = createRouter({
             requiresAuth: true,
             roles: ['ADMIN', 'GESTIONNAIRE']
           }
+        },
+        {
+          path: 'seances/planifier',
+          name: 'planifier-seance',
+          component: () => import('@/views/PlanifierSeanceView.vue'),
+          meta: {
+            requiresAuth: true,
+            roles: ['ADMIN', 'GESTIONNAIRE']
+          }
+        },
+        {
+          path: 'avancement',
+          name: 'avancement',
+          component: () => import('@/views/AvancementView.vue'),
+          meta: {
+            requiresAuth: true,
+            roles: ['ADMIN', 'GESTIONNAIRE']
+          }
         }
       ]
     },
