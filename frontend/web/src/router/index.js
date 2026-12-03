@@ -29,6 +29,15 @@ const router = createRouter({
             requiresAuth: true,
             roles: ['ADMIN']
           }
+        },
+        {
+          path: 'import-eleves',
+          name: 'import-eleves',
+          component: () => import('@/views/ImportElevesView.vue'),
+          meta: {
+            requiresAuth: true,
+            roles: ['ADMIN', 'GESTIONNAIRE']
+          }
         }
       ]
     },
