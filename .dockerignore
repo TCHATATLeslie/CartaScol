@@ -1,0 +1,11 @@
+**/target
+**/node_modules
+.git
+.idea
+.vscode
+*.iml
+frontend
+mobile
+docs
+tests
+deploy
