@@ -9,6 +9,7 @@ import 'data/etablissement_repository.dart';
 import 'data/image_repository.dart';
 import 'data/shooting_repository.dart';
 import 'models.dart';
+import 'settings.dart';
 import 'upload_queue.dart';
 
 final connecteProvider = StateProvider<bool>((_) => false);
@@ -123,3 +124,6 @@ final lotsProvider =
     await Future<void>.delayed(Duration(seconds: actif ? 3 : 15));
   }
 });
+
+/// Accès au notifier des préférences (langue, thème, onboarding).
+final settingsNotifier = Provider<SettingsNotifier>((ref) => ref.read(settingsProvider.notifier));

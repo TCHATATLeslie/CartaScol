@@ -3,24 +3,32 @@ import 'dart:typed_data';
 import 'package:image/image.dart' as img;
 
 /// Contrôle rapide fait sur le téléphone AVANT l'envoi, pour éviter des allers-retours
-/// avec le serveur (image-service). Les seuils sont heuristiques : à calibrer sur de vraies photos.
+/// avec le serveur (image-service). Seuils heuristiques : à calibrer sur de vraies photos.
+enum TypeProbleme { illisible, resolution, lourd, flou, sombre, claire }
+
+class Probleme {
+  final TypeProbleme type;
+  final String? detail;
+  const Probleme(this.type, [this.detail]);
+}
+
 class QualiteResultat {
   final bool ok;
-  final List<String> problemes;
+  final List<Probleme> problemes;
   const QualiteResultat(this.ok, this.problemes);
 }
 
 QualiteResultat analyserPhoto(Uint8List octets) {
   final src = img.decodeImage(octets);
-  if (src == null) return const QualiteResultat(false, ['Image illisible']);
-  final pb = <String>[];
+  if (src == null) return const QualiteResultat(false, [Probleme(TypeProbleme.illisible)]);
+  final pb = <Probleme>[];
   // Exigences d'image-service : JPEG/PNG, 8 Mo max, au moins 300 × 400 px (portrait ou paysage).
   final court = src.width < src.height ? src.width : src.height;
   final long = src.width < src.height ? src.height : src.width;
   if (court < 300 || long < 400) {
-    pb.add('Résolution trop faible (${src.width}×${src.height}, minimum 300×400)');
+    pb.add(Probleme(TypeProbleme.resolution, '${src.width}×${src.height}'));
   }
-  if (octets.length > 8 * 1000 * 1000) pb.add('Fichier trop lourd (8 Mo maximum)');
+  if (octets.length > 8 * 1000 * 1000) pb.add(const Probleme(TypeProbleme.lourd));
   final g = img.grayscale(img.copyResize(src, width: 160));
   var somme = 0.0, lap = 0.0, lap2 = 0.0;
   var n = 0;
@@ -41,9 +49,9 @@ QualiteResultat analyserPhoto(Uint8List octets) {
   if (n > 0) {
     final moyenne = somme / n;
     final nettete = lap2 / n - (lap / n) * (lap / n); // variance du laplacien
-    if (nettete < 60) pb.add('Photo floue');
-    if (moyenne < 70) pb.add('Trop sombre');
-    if (moyenne > 200) pb.add('Trop claire');
+    if (nettete < 60) pb.add(const Probleme(TypeProbleme.flou));
+    if (moyenne < 70) pb.add(const Probleme(TypeProbleme.sombre));
+    if (moyenne > 200) pb.add(const Probleme(TypeProbleme.claire));
   }
   return QualiteResultat(pb.isEmpty, pb);
 }

@@ -18,28 +18,10 @@ String wire(Enum e) => e.name
 T parseEnum<T extends Enum>(List<T> values, String raw) =>
     values.firstWhere((e) => wire(e) == raw);
 
-extension StatutPriseLabel on StatutPrise {
-  /// Libellés conseillés en section 9.1.
-  String get label => switch (this) {
-        StatutPrise.enAttente => 'À photographier',
-        StatutPrise.chargee => 'En traitement',
-        StatutPrise.aValider => 'À valider',
-        StatutPrise.validee => 'Validée',
-        StatutPrise.rejetee => 'À reprendre',
-      };
-
+extension StatutPriseLogique on StatutPrise {
   /// Un élève peut être (re)photographié s'il n'a pas de photo ou si elle a été refusée.
   bool get peutPhotographier =>
       this == StatutPrise.enAttente || this == StatutPrise.rejetee;
-}
-
-extension StatutSeanceLabel on StatutSeance {
-  String get label => switch (this) {
-        StatutSeance.planifiee => 'Planifiée',
-        StatutSeance.enCours => 'En cours',
-        StatutSeance.terminee => 'Terminée',
-        StatutSeance.annulee => 'Annulée',
-      };
 }
 
 // --- etablissement-service ---
@@ -68,15 +50,6 @@ class Classe {
         niveau: j['niveau'] as String?,
         anneeScolaire: j['anneeScolaire'] as String?,
       );
-}
-
-extension StatutImportLabel on StatutImport {
-  String get label => switch (this) {
-        StatutImport.enCours => 'Import en cours…',
-        StatutImport.termine => 'Import terminé',
-        StatutImport.termineAvecErreurs => 'Terminé avec des lignes refusées',
-        StatutImport.echec => "Échec de l'import",
-      };
 }
 
 class ImportErreur {
@@ -249,13 +222,7 @@ class InfoImage {
 
 // --- generation-service : lots de cartes ---
 
-extension StatutLotLabel on StatutLot {
-  String get label => switch (this) {
-        StatutLot.enAttente => 'En attente',
-        StatutLot.enCours => 'En production',
-        StatutLot.genere => 'Fichier prêt',
-        StatutLot.echec => 'Échec',
-      };
+extension StatutLotLogique on StatutLot {
   bool get actif => this == StatutLot.enAttente || this == StatutLot.enCours;
 }
 
@@ -295,4 +262,11 @@ class Lot {
         termineLe:
             j['termineLe'] == null ? null : DateTime.parse(j['termineLe'] as String),
       );
+}
+
+/// Année scolaire au format AAAA-AAAA attendu par l'API (8.1) : de septembre à juillet.
+String anneeScolaireCourante([DateTime? maintenant]) {
+  final d = maintenant ?? DateTime.now();
+  final debut = d.month >= 8 ? d.year : d.year - 1;
+  return '$debut-${debut + 1}';
 }

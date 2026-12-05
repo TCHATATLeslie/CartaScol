@@ -12,7 +12,8 @@ import 'data/shooting_repository.dart';
 
 class EnvoiEnAttente {
   final String id, eleveId, etablissementId, chemin;
-  final String? seanceId, nomEleve, erreur;
+  final String? seanceId, nomEleve;
+  final ErreurApi? erreur;
   final int tentatives;
 
   /// Refusé par le serveur (400, 403, 413) : inutile de réessayer, la photo est à reprendre.
@@ -30,7 +31,7 @@ class EnvoiEnAttente {
     this.definitif = false,
   });
 
-  EnvoiEnAttente echec(String e, {bool definitif = false}) => EnvoiEnAttente(
+  EnvoiEnAttente echec(ErreurApi e, {bool definitif = false}) => EnvoiEnAttente(
       id: id,
       eleveId: eleveId,
       etablissementId: etablissementId,
@@ -49,7 +50,7 @@ class EnvoiEnAttente {
         'seanceId': seanceId,
         'nomEleve': nomEleve,
         'tentatives': tentatives,
-        'erreur': erreur,
+        'erreur': erreur?.toJson(),
         'definitif': definitif,
       };
 
@@ -61,7 +62,9 @@ class EnvoiEnAttente {
         seanceId: j['seanceId'] as String?,
         nomEleve: j['nomEleve'] as String?,
         tentatives: j['tentatives'] as int? ?? 0,
-        erreur: j['erreur'] as String?,
+        erreur: j['erreur'] is Map<String, dynamic>
+            ? ErreurApi.fromJson(j['erreur'] as Map<String, dynamic>)
+            : null,
         definitif: j['definitif'] as bool? ?? false,
       );
 }
@@ -70,11 +73,18 @@ class EnvoiEnAttente {
 /// en arrière-plan à POST /api/image/v1/photos (reprise au retour du réseau, relance avec
 /// délai croissant). Les refus définitifs du serveur restent visibles dans la file.
 class UploadQueue extends StateNotifier<List<EnvoiEnAttente>> {
-  UploadQueue(this._repo, {this.onTermine}) : super(const []) {
+  /// `dossier` et `surveillerReseau` servent aux tests ; en production, la file vit dans le
+  /// dossier de l'application et reprend les envois au retour du réseau.
+  UploadQueue(this._repo, {this.onTermine, Directory? dossier, bool surveillerReseau = true})
+      : _dossierInjecte = dossier,
+        _surveiller = surveillerReseau,
+        super(const []) {
     _init();
   }
 
   final ShootingRepository _repo;
+  final Directory? _dossierInjecte;
+  final bool _surveiller;
   final void Function()? onTermine;
   Directory? _dir;
   bool _enCours = false;
@@ -84,24 +94,28 @@ class UploadQueue extends StateNotifier<List<EnvoiEnAttente>> {
   File get _index => File('${_dir!.path}/queue.json');
 
   Future<void> _init() async {
-    _dir = Directory('${(await getApplicationDocumentsDirectory()).path}/envois')
-      ..createSync(recursive: true);
+    final base = _dossierInjecte ??
+        Directory('${(await getApplicationDocumentsDirectory()).path}/envois');
+    base.createSync(recursive: true);
+    _dir = base;
     if (_index.existsSync()) {
-      final l = jsonDecode(await _index.readAsString()) as List;
+      final l = jsonDecode(_index.readAsStringSync()) as List;
       if (!mounted) return;
       // Les anciennes entrées sans établissement ne peuvent plus être envoyées.
       state = [
         for (final e in l) EnvoiEnAttente.fromJson(e as Map<String, dynamic>)
       ].where((e) => e.etablissementId.isNotEmpty).toList();
     }
-    _sub = Connectivity().onConnectivityChanged.listen((r) {
-      if (!r.contains(ConnectivityResult.none)) vider();
-    });
+    if (_surveiller) {
+      _sub = Connectivity().onConnectivityChanged.listen((r) {
+        if (!r.contains(ConnectivityResult.none)) vider();
+      });
+    }
     vider();
   }
 
-  Future<void> _sauver() =>
-      _index.writeAsString(jsonEncode(state.map((e) => e.toJson()).toList()));
+  Future<void> _sauver() async =>
+      _index.writeAsStringSync(jsonEncode(state.map((e) => e.toJson()).toList()));
 
   void _supprimerFichier(String chemin) {
     final f = File(chemin);
@@ -176,7 +190,7 @@ class UploadQueue extends StateNotifier<List<EnvoiEnAttente>> {
           final definitif = estRefusDefinitif(err);
           state = [
             for (final x in state)
-              if (x.id == e.id) x.echec(messageErreur(err), definitif: definitif) else x
+              if (x.id == e.id) x.echec(analyserErreur(err), definitif: definitif) else x
           ];
           await _sauver();
           if (definitif) continue; // on passe à la photo suivante

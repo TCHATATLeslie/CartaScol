@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../models.dart';
 
@@ -16,6 +19,18 @@ abstract class ImportRepository {
 abstract class LotRepository {
   /// `etablissementId` est obligatoire côté API (400 sinon).
   Future<List<Lot>> lots(String etablissementId);
+
+  /// POST /api/generation/v1/lots : 202, le lot est produit en arrière-plan.
+  Future<Lot> creerLot({
+    required String etablissementId,
+    required String nomEtablissement,
+    required List<String> classeIds,
+    required String anneeScolaire,
+    required String format,
+  });
+
+  /// GET /lots/{id}/fichier (404 tant que le lot n'est pas GENERE). Retourne le chemin local.
+  Future<String> telecharger(Lot lot);
 }
 
 class HttpEtablissementRepository implements EtablissementRepository {
@@ -61,14 +76,44 @@ class HttpImportRepository implements ImportRepository {
 }
 
 class HttpLotRepository implements LotRepository {
-  HttpLotRepository(this._dio);
+  HttpLotRepository(this._dio, {Future<Directory> Function()? dossierTemp})
+      : _dossierTemp = dossierTemp ?? getTemporaryDirectory;
   final Dio _dio;
+  final Future<Directory> Function() _dossierTemp;
 
   @override
   Future<List<Lot>> lots(String etablissementId) async {
     final r = await _dio.get<List<dynamic>>('/api/generation/v1/lots',
         queryParameters: {'etablissementId': etablissementId});
     return [for (final e in r.data!) Lot.fromJson(e as Map<String, dynamic>)];
+  }
+
+  @override
+  Future<Lot> creerLot({
+    required String etablissementId,
+    required String nomEtablissement,
+    required List<String> classeIds,
+    required String anneeScolaire,
+    required String format,
+  }) async {
+    final r = await _dio.post<Map<String, dynamic>>('/api/generation/v1/lots', data: {
+      'etablissementId': etablissementId,
+      'nomEtablissement': nomEtablissement,
+      'classeIds': classeIds,
+      'anneeScolaire': anneeScolaire,
+      'format': format,
+    });
+    return Lot.fromJson(r.data!);
+  }
+
+  @override
+  Future<String> telecharger(Lot lot) async {
+    final dir = await _dossierTemp();
+    final ext = lot.format == 'PDF' ? 'pdf' : 'zip';
+    final chemin = '${dir.path}/cartes-${lot.id}.$ext';
+    await _dio.download('/api/generation/v1/lots/${lot.id}/fichier', chemin,
+        options: Options(receiveTimeout: const Duration(minutes: 3)));
+    return chemin;
   }
 }
 
@@ -121,35 +166,71 @@ class MockImportRepository implements ImportRepository {
       );
 }
 
+class _LotMock {
+  _LotMock(this.id, this.classeIds, this.format, this.total) : debut = DateTime.now();
+  final String id, format;
+  final List<String> classeIds;
+  final int total;
+  final DateTime debut;
+}
+
 class MockLotRepository implements LotRepository {
-  final _debut = DateTime.now();
+  MockLotRepository({Future<Directory> Function()? dossierTemp})
+      : _dossierTemp = dossierTemp ?? getTemporaryDirectory;
+  final Future<Directory> Function() _dossierTemp;
+  final _crees = <_LotMock>[];
+
+  Lot _vers(String etab, _LotMock m) {
+    final f = (DateTime.now().difference(m.debut).inSeconds * 8).clamp(0, m.total).toInt();
+    final fini = f >= m.total;
+    return Lot(
+        id: m.id,
+        etablissementId: etab,
+        classeIds: m.classeIds,
+        format: m.format,
+        nbCartes: m.total,
+        nbCartesTraitees: f,
+        pourcentage: m.total == 0 ? 0 : (f * 100 / m.total).round(),
+        statut: f == 0 ? StatutLot.enAttente : fini ? StatutLot.genere : StatutLot.enCours,
+        creeLe: m.debut,
+        termineLe: fini ? DateTime.now() : null);
+  }
 
   @override
-  Future<List<Lot>> lots(String etablissementId) async {
-    final f = (DateTime.now().difference(_debut).inSeconds * 12).clamp(0, 240).toInt();
-    final fini = f >= 240;
-    return [
-      Lot(
-          id: 'l2',
-          etablissementId: etablissementId,
-          classeIds: const ['c1', 'c2'],
-          format: 'PDF',
-          nbCartes: 240,
-          nbCartesTraitees: f,
-          pourcentage: (f * 100 / 240).round(),
-          statut: fini ? StatutLot.genere : StatutLot.enCours,
-          creeLe: _debut),
-      Lot(
-          id: 'l1',
-          etablissementId: etablissementId,
-          classeIds: const ['c1'],
-          format: 'PNG',
-          nbCartes: 35,
-          nbCartesTraitees: 35,
-          pourcentage: 100,
-          statut: StatutLot.genere,
-          creeLe: _debut.subtract(const Duration(days: 1)),
-          termineLe: _debut.subtract(const Duration(days: 1))),
-    ];
+  Future<List<Lot>> lots(String etablissementId) async => [
+        for (final m in _crees.reversed) _vers(etablissementId, m),
+        Lot(
+            id: 'l1',
+            etablissementId: etablissementId,
+            classeIds: const ['c1'],
+            format: 'PNG',
+            nbCartes: 35,
+            nbCartesTraitees: 35,
+            pourcentage: 100,
+            statut: StatutLot.genere,
+            creeLe: DateTime.now().subtract(const Duration(days: 1)),
+            termineLe: DateTime.now().subtract(const Duration(days: 1))),
+      ];
+
+  @override
+  Future<Lot> creerLot({
+    required String etablissementId,
+    required String nomEtablissement,
+    required List<String> classeIds,
+    required String anneeScolaire,
+    required String format,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    final m = _LotMock('lot-${_crees.length + 2}', classeIds, format, 30 * classeIds.length);
+    _crees.add(m);
+    return _vers(etablissementId, m);
+  }
+
+  @override
+  Future<String> telecharger(Lot lot) async {
+    final dir = await _dossierTemp();
+    final f = File('${dir.path}/cartes-${lot.id}.${lot.format == 'PDF' ? 'pdf' : 'zip'}');
+    await f.writeAsString('Fichier de démonstration CartaScol');
+    return f.path;
   }
 }

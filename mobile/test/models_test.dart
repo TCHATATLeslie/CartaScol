@@ -1,4 +1,5 @@
 import 'package:cartascol_mobile/api_error.dart';
+import 'package:cartascol_mobile/l10n/strings.dart';
 import 'package:cartascol_mobile/models.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,7 +46,8 @@ void main() {
       'valideLe': '2026-12-03T11:02:00Z',
     });
     expect(p.statut.peutPhotographier, isTrue);
-    expect(p.statut.label, 'À reprendre');
+    expect(const S('fr').statutPrise(p.statut), 'À reprendre');
+    expect(const S('en').statutPrise(p.statut), 'To retake');
     expect(p.motifRejet, 'photo floue');
     expect(p.valideLe!.isUtc, isTrue);
   });
@@ -93,13 +95,37 @@ void main() {
     expect(i.erreurs.single.numLigne, 5);
   });
 
-  test('messageErreur : ProblemDetail et codes HTTP', () {
-    expect(messageErreur(_http(400, {'detail': 'codeUai : must not be blank', 'champ': 'codeUai'})),
-        'codeUai : must not be blank');
-    expect(messageErreur(_http(403)), contains('Accès refusé'));
-    expect(messageErreur(_http(409)), contains('Actualisez'));
-    expect(messageErreur(_http(413)), contains('volumineux'));
-    expect(messageErreur(_http(500)), contains('Erreur du serveur'));
+  test('Messages d\'erreur API en français et en anglais', () {
+    final e400 = analyserErreur(_http(400, {'detail': 'codeUai : must not be blank', 'champ': 'codeUai'}));
+    expect(const S('fr').erreurApi(e400), 'codeUai : must not be blank');
+    expect(const S('fr').erreurApi(analyserErreur(_http(403))), contains('Accès refusé'));
+    expect(const S('en').erreurApi(analyserErreur(_http(403))), contains('Access denied'));
+    expect(const S('en').erreurApi(analyserErreur(_http(409))), contains('Refresh'));
+    expect(const S('fr').erreurApi(analyserErreur(_http(413))), contains('volumineux'));
+    expect(const S('en').erreurApi(analyserErreur(_http(500))), contains('Server error'));
+  });
+
+  test('ErreurApi survit à la sérialisation (file d\'envoi)', () {
+    final e = ErreurApi.fromJson(const ErreurApi(code: 413, detail: null).toJson());
+    expect(e.code, 413);
+  });
+
+  test('Salutation selon l\'heure', () {
+    expect(const S('fr').greeting(9, 'Paul'), 'Bonjour, Paul');
+    expect(const S('fr').greeting(20, null), 'Bonsoir');
+    expect(const S('en').greeting(15, 'Paul'), 'Good afternoon, Paul');
+  });
+
+  test('Chaque diapo d\'onboarding existe dans les deux langues', () {
+    expect(const S('fr').slides.length, 3);
+    expect(const S('en').slides.length, 3);
+    expect(const S('en').slides.first.$1, isNot(const S('fr').slides.first.$1));
+  });
+
+  test('Année scolaire AAAA-AAAA (de septembre à juillet)', () {
+    expect(anneeScolaireCourante(DateTime(2026, 12, 4)), '2026-2027');
+    expect(anneeScolaireCourante(DateTime(2027, 3, 1)), '2026-2027');
+    expect(anneeScolaireCourante(DateTime(2027, 9, 1)), '2027-2028');
   });
 
   test('estRefusDefinitif', () {

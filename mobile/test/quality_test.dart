@@ -19,7 +19,7 @@ void main() {
   test('image uniforme = floue', () {
     final r = analyserPhoto(_jpg(800, 800, (_, __) => 128));
     expect(r.ok, isFalse);
-    expect(r.problemes, contains('Photo floue'));
+    expect(r.problemes.map((p) => p.type), contains(TypeProbleme.flou));
   });
 
   test('damier contrasté = acceptée', () {
@@ -29,11 +29,11 @@ void main() {
 
   test('résolution trop faible', () {
     final r = analyserPhoto(_jpg(280, 380, (x, y) => ((x ~/ 8 + y ~/ 8) % 2 == 0) ? 40 : 215));
-    expect(r.problemes.any((p) => p.startsWith('Résolution')), isTrue);
+    expect(r.problemes.map((p) => p.type), contains(TypeProbleme.resolution));
   });
 
   test('trop sombre', () {
     final r = analyserPhoto(_jpg(800, 800, (x, y) => ((x ~/ 8 + y ~/ 8) % 2 == 0) ? 5 : 40));
-    expect(r.problemes, contains('Trop sombre'));
+    expect(r.problemes.map((p) => p.type), contains(TypeProbleme.sombre));
   });
 }

@@ -1,7 +1,14 @@
 # CartaScol – application mobile (Flutter)
 
-Écrans selon le rôle Keycloak du jeton : **PHOTOGRAPHE** (séances, viseur guidé, file d'envoi hors-ligne), **OPERATEUR** (validation/rejet des photos), **GESTIONNAIRE** (import CSV/Excel, suivi des lots de cartes), **ADMIN** (tout).
+Écrans selon le rôle Keycloak du jeton : **PHOTOGRAPHE** (séances, viseur guidé, file d'envoi hors-ligne), **OPERATEUR** (validation/rejet des photos), **GESTIONNAIRE** (import CSV/Excel, suivi des photos et des cartes), **ADMIN** (tout).
 Par défaut l'app tourne en **mode simulé** (`USE_MOCK=true`) : aucun backend nécessaire.
+
+## Design et langues
+- **Parcours** : onboarding (3 diapos, premier lancement) → connexion → Accueil personnalisé (« Bonjour, Paul », chiffres clés et astuce selon le rôle) → onglets selon les rôles Keycloak.
+- **Boutons flottants** : « Commencer » (séances), « Photographier le suivant » (détail d'une séance), « Choisir un fichier » (import).
+- **Langues** : français et anglais (`lib/l10n/strings.dart`), choix dans Réglages ou sur l'écran d'accueil/connexion ; par défaut, la langue du téléphone. Pour ajouter une langue : ajouter son code dans `S.t` et `supportedLocales`.
+- **Thème** : clair, sombre ou automatique (Réglages), palette « Prune & Or » dans `lib/theme.dart` (classe `Brand`, modifiable en un seul endroit).
+- Préférences (langue, thème, onboarding vu) enregistrées sur l'appareil.
 
 ## Démarrage
 ```bash
@@ -46,6 +53,8 @@ Toutes passent par la gateway `http://localhost:8080` (jamais les ports 8081-808
 | Import élèves | GESTIONNAIRE | `POST /api/etablissement/v1/etablissements/{id}/imports` puis `GET /imports/{id}` |
 | Avancement | GESTIONNAIRE | `GET /api/shooting/v1/classes/{id}/avancement` |
 | Lots de cartes | GESTIONNAIRE | `GET /api/generation/v1/lots?etablissementId=…` (rappel toutes les 3 s si lot actif) |
+| Nouveau lot | GESTIONNAIRE | `POST /api/generation/v1/lots` (classes à photo validée, année `AAAA-AAAA`, `PDF` ou `PNG`) → 202 |
+| Fichier du lot | GESTIONNAIRE | `GET /api/generation/v1/lots/{id}/fichier` puis feuille de partage du téléphone |
 
 Erreurs : format ProblemDetail, traduit en messages français dans `lib/api_error.dart` (400/401/403/404/409/413/5xx).
 Un 401 de la gateway ramène à l'écran de connexion.
@@ -53,7 +62,6 @@ Un 401 de la gateway ramène à l'écran de connexion.
 ## Limites connues de l'API (section 10 d'API-front.md)
 - Pas de liste de photographes ni de création de séance côté mobile : la planification se fait depuis le web.
 - IMPRIMEUR : pas d'écran, car il ne peut pas lister les établissements (`etablissementId` obligatoire pour lister les lots).
-- Téléchargement du fichier d'un lot (`/lots/{id}/fichier`) et création de lot : pas encore faits sur mobile.
 - Pas d'en-tête `Idempotency-Key` : le serveur ne le gère pas, un renvoi après timeout peut créer un doublon d'image.
 
 ## Structure
@@ -72,3 +80,21 @@ Passer du mock au réel = changer `USE_MOCK` ; l'UI ne change pas.
 - Scan QR / matricule, détection de visage sur l'appareil.
 - Notifications push (fin de lot, photo rejetée).
 - Android : `camera` demande minSdk 21 ; iOS : `NSCameraUsageDescription` obligatoire.
+
+## Tests
+`flutter pub get && flutter analyze && flutter test`
+
+| Fichier | Ce qu'il vérifie |
+| --- | --- |
+| `api_contract_test` | les exemples JSON d'API-front.md sont lus par les modèles, tous les statuts de la section 9 sont reconnus |
+| `http_repositories_test` | chaque appel HTTP (méthode, chemin, paramètres, corps multipart/JSON) correspond aux routes de l'API, via un faux serveur |
+| `dio_provider_test` | jeton Bearer, gateway uniquement, retour à la connexion sur 401 |
+| `mock_repositories_test` | le mode démo se comporte comme l'API |
+| `upload_queue_test` | file d'envoi : reprise, refus définitifs, remplacement, persistance |
+| `auth_jwt_test` | rôles et nom lus dans le jeton Keycloak |
+| `strings_test` | textes FR/EN complets, pluriels, messages d'erreur d'API |
+| `settings_test`, `widgets_test` | préférences, composants communs |
+| `app_flow_test`, `nouveau_lot_test` | parcours complets : onboarding, connexion, onglets par rôle, séances, validation, réglages, création de lot |
+| `quality_test` | contrôle qualité photo |
+
+Non testé automatiquement : la caméra, le sélecteur de fichier, la connexion Keycloak réelle (AppAuth), le partage du fichier d'un lot. À essayer sur téléphone avec `--dart-define=USE_MOCK=false`.
