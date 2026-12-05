@@ -1,0 +1,20 @@
+[
+  {
+    "id": "phot-1",
+    "nom": "Test",
+    "prenom": "Photographe",
+    "nomComplet": "Photographe Test (photographe1)"
+  },
+  {
+    "id": "phot-2",
+    "nom": "Mercier",
+    "prenom": "Claire",
+    "nomComplet": "Claire Mercier"
+  },
+  {
+    "id": "phot-3",
+    "nom": "Garnier",
+    "prenom": "Julien",
+    "nomComplet": "Julien Garnier"
+  }
+]

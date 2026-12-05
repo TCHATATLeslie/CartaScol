@@ -1,0 +1,37 @@
+{
+  "id": "imp-1",
+  "etablissementId": "etab-1",
+  "fichier": "eleves-2026.csv",
+  "statut": "TERMINE_AVEC_ERREURS",
+  "nbLignes": 30,
+  "nbImportes": 25,
+  "nbErreurs": 5,
+  "erreurs": [
+    {
+      "numLigne": 4,
+      "champ": "matricule",
+      "message": "Matricule obligatoire"
+    },
+    {
+      "numLigne": 9,
+      "champ": "dateNaissance",
+      "message": "Date de naissance invalide (format attendu : AAAA-MM-JJ)"
+    },
+    {
+      "numLigne": 14,
+      "champ": "nom",
+      "message": "Nom obligatoire"
+    },
+    {
+      "numLigne": 21,
+      "champ": "classe",
+      "message": "Classe obligatoire"
+    },
+    {
+      "numLigne": 27,
+      "champ": "matricule",
+      "message": "Matricule en doublon : CS2026012"
+    }
+  ],
+  "creeLe": "2026-12-03T05:30:00Z"
+}
