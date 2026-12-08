@@ -1,0 +1,89 @@
+# Plateforme complète CartaScol (infra + microservices) en conteneurs.
+# Lancement depuis la racine du dépôt :
+#   docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.apps.yml up -d --build
+
+x-spring-env: &spring-env
+  CONFIG_SERVER_URL: http://config-server:8888
+  EUREKA_URL: http://discovery:8761/eureka
+  EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+  KAFKA_BOOTSTRAP: kafka:29092
+  KEYCLOAK_ISSUER: http://localhost:8180/realms/cartascol
+  KEYCLOAK_JWK_URI: http://keycloak:8180/realms/cartascol/protocol/openid-connect/certs
+  DB_HOST: postgres
+  MONGO_HOST: mongo
+  REDIS_HOST: redis
+  RABBIT_HOST: rabbitmq
+  MINIO_URL: http://minio:9000
+  SMTP_HOST: mailpit
+
+x-spring-app: &spring-app
+  restart: unless-stopped
+  mem_limit: 512m
+  environment: *spring-env
+  depends_on:
+    config-server: { condition: service_healthy }
+    discovery: { condition: service_healthy }
+
+services:
+
+  discovery:
+    build: { context: .., dockerfile: infra-services/discovery/Dockerfile }
+    image: cartascol/discovery:dev
+    mem_limit: 384m
+    ports: ["8761:8761"]
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/localhost/8761'"]
+      interval: 5s
+      retries: 20
+
+  config-server:
+    build: { context: .., dockerfile: infra-services/config-server/Dockerfile }
+    image: cartascol/config-server:dev
+    mem_limit: 384m
+    volumes:
+      - ../config-repo:/app/config-repo:ro   # modifs de config prises sans rebuild
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/localhost/8888'"]
+      interval: 5s
+      retries: 20
+
+  gateway:
+    <<: *spring-app
+    build: { context: .., dockerfile: infra-services/gateway/Dockerfile }
+    image: cartascol/gateway:dev
+    ports: ["8080:8080"]
+
+  etablissement-service:
+    <<: *spring-app
+    build: { context: .., dockerfile: services/etablissement-service/Dockerfile }
+    image: cartascol/etablissement-service:dev
+
+  shooting-service:
+    <<: *spring-app
+    build: { context: .., dockerfile: services/shooting-service/Dockerfile }
+    image: cartascol/shooting-service:dev
+
+  image-service:
+    <<: *spring-app
+    build: { context: .., dockerfile: services/image-service/Dockerfile }
+    image: cartascol/image-service:dev
+
+  template-service:
+    <<: *spring-app
+    build: { context: .., dockerfile: services/template-service/Dockerfile }
+    image: cartascol/template-service:dev
+
+  generation-service:
+    <<: *spring-app
+    build: { context: .., dockerfile: services/generation-service/Dockerfile }
+    image: cartascol/generation-service:dev
+
+  impression-service:
+    <<: *spring-app
+    build: { context: .., dockerfile: services/impression-service/Dockerfile }
+    image: cartascol/impression-service:dev
+
+  notification-service:
+    <<: *spring-app
+    build: { context: .., dockerfile: services/notification-service/Dockerfile }
+    image: cartascol/notification-service:dev

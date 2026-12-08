@@ -1,0 +1,26 @@
+[
+  {
+    "id": "sea-1",
+    "etablissementId": "etab-1",
+    "classeId": "cls-1",
+    "photographeId": "phot-1",
+    "datePrevue": "2026-12-10",
+    "statut": "EN_COURS"
+  },
+  {
+    "id": "sea-2",
+    "etablissementId": "etab-1",
+    "classeId": "cls-2",
+    "photographeId": "phot-2",
+    "datePrevue": "2026-12-12",
+    "statut": "PLANIFIEE"
+  },
+  {
+    "id": "sea-3",
+    "etablissementId": "etab-2",
+    "classeId": "cls-3",
+    "photographeId": "phot-3",
+    "datePrevue": "2026-12-08",
+    "statut": "TERMINEE"
+  }
+]

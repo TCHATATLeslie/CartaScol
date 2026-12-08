@@ -1,5 +1,6 @@
 package com.cartascol.etablissement.adapter.in.web;
 
+import com.cartascol.etablissement.adapter.in.PingController;
 import com.cartascol.etablissement.config.SecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

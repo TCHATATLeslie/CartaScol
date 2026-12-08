@@ -1,0 +1,20 @@
+[
+  {
+    "id": "etab-1",
+    "nom": "Lycée Jean Monnet",
+    "codeUai": "0750654A",
+    "adresse": "12 rue des Écoles, 75005 Paris"
+  },
+  {
+    "id": "etab-2",
+    "nom": "Collège Victor Hugo",
+    "codeUai": "0690123B",
+    "adresse": "45 avenue République, 69003 Lyon"
+  },
+  {
+    "id": "etab-3",
+    "nom": "Lycée Marie Curie",
+    "codeUai": "0310456C",
+    "adresse": "8 boulevard des Sciences, 31000 Toulouse"
+  }
+]

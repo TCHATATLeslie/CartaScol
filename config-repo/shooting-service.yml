@@ -9,3 +9,12 @@ spring:
     open-in-view: false
   flyway:
     enabled: true
+  kafka:
+    producer:
+      # photo.validee part en JSON, sans en-tête de type Java
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
+    consumer:
+      # Les messages reçus sont lus comme du texte puis convertis par EcouteurEvenements
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
